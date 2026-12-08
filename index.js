@@ -144,6 +144,12 @@ const ehEncurtadorConhecido = (h) =>
  * UTILITÁRIOS
  * ============================================================ */
 
+function logDebug(...args) {
+  if (DEBUG_EVENTOS) {
+    console.log(...args);
+  }
+}
+
 /** Remove da URL todos os parâmetros cujo nome casa com o regex */
 function removerParametros(urlObj, regex) {
     for (const k of [...urlObj.searchParams.keys()]) {
@@ -192,7 +198,8 @@ function registrarDesconhecido(info, contexto = {}) {
         });
         fs.appendFileSync(arquivoDesconhecidos, linha + "\n");
     } catch (e) {
-        console.log(`> Não consegui gravar em desconhecidos.jsonl: ${e.message}`);
+        logDebug(`> Não consegui gravar em desconhecidos.jsonl: ${e.message}`);
+        
     }
 }
 
@@ -295,7 +302,7 @@ async function extrairAsinViaHtml(url) {
 
 async function converterAmazon(urlObj, urlExpandida, cadeia) {
     if (!TAGS_AFILIADOS.amazon) {
-        console.log("> Falta AMAZON_TAG no .env.");
+        logDebug("> Falta AMAZON_TAG no .env.");
         return { loja: "AMAZON (sem configuração)", status: "sem_configuracao", linkFinal: null };
     }
 
@@ -406,7 +413,7 @@ function ehLinkProprioML(cadeia) {
 
 async function converterMercadoLivre(urlObj, urlExpandida, cadeia, urlInput) {
     if (!TAGS_AFILIADOS.mercadolivre_word || !TAGS_AFILIADOS.mercadolivre_tool) {
-        console.log("> Faltam MERCADOLIVRE_MATT_WORD e/ou MERCADOLIVRE_MATT_TOOL no .env");
+        logDebug("> Faltam MERCADOLIVRE_MATT_WORD e/ou MERCADOLIVRE_MATT_TOOL no .env");
         return { loja: "ML (sem configuração)", status: "sem_configuracao", linkFinal: null };
     }
 
@@ -436,7 +443,7 @@ async function converterMercadoLivre(urlObj, urlExpandida, cadeia, urlInput) {
         return { loja: "MERCADO LIVRE", status: "ok", linkFinal: `https://produto.mercadolivre.com.br/MLB-${produtoML.id}${sufixo}` };
     }
 
-    console.log(`> Não consegui identificar com segurança o produto MLB em ${urlExpandida}. Link descartado.`);
+    logDebug(`> Não consegui identificar com segurança o produto MLB em ${urlExpandida}. Link descartado.`);
     return { loja: "MERCADO LIVRE (produto não identificado)", status: "falha", linkFinal: null };
 }
 
@@ -446,7 +453,7 @@ async function converterMercadoLivre(urlObj, urlExpandida, cadeia, urlInput) {
 
 function converterKabum(urlObj) {
     if (!TAGS_AFILIADOS.kabum_affid) {
-        console.log("> Falta KABUM_AFFID no .env para converter link da KaBuM.");
+        logDebug("> Falta KABUM_AFFID no .env para converter link da KaBuM.");
         return { loja: "KABUM (sem configuração)", status: "sem_configuracao", linkFinal: null };
     }
 
@@ -474,7 +481,7 @@ function converterKabum(urlObj) {
 
 function converterShopee(urlObj) {
     if (!TAGS_AFILIADOS.shopee) {
-        console.log("> Falta SHOPEE_AFFILIATE_ID no .env.");
+        logDebug("> Falta SHOPEE_AFFILIATE_ID no .env.");
         return { loja: "SHOPEE (sem configuração)", status: "sem_configuracao", linkFinal: null };
     }
     // ATENÇÃO: formato não verificado com a documentação da Shopee. Confira no seu painel de afiliados.
@@ -489,7 +496,7 @@ function converterShopee(urlObj) {
 
 function converterMagalu(urlObj, host) {
     if (!TAGS_AFILIADOS.magalu) {
-        console.log("> Falta MAGALU_STORE_NAME no .env.");
+        logDebug("> Falta MAGALU_STORE_NAME no .env.");
         return { loja: "MAGAZINE LUIZA (sem configuração)", status: "sem_configuracao", linkFinal: null };
     }
 
@@ -532,7 +539,7 @@ async function converterParaLinkAfiliado(urlInput) {
 
         // Parou num encurtador de loja conhecida: a expansão falhou. Não publica link de terceiros.
         if (ehEncurtadorConhecido(host)) {
-            console.log(`> Não consegui expandir ${urlInput} (parou em ${host}). Link descartado.`);
+            logDebug(`> Não consegui expandir ${urlInput} (parou em ${host}). Link descartado.`);
             return { loja: "FALHA NA EXPANSÃO", status: "falha", linkFinal: null };
         }
 
@@ -547,7 +554,7 @@ async function converterParaLinkAfiliado(urlInput) {
         return { loja: "DESCONHECIDA", status: "desconhecido", linkFinal: urlInput, urlExpandida, dominio: host };
 
     } catch (e) {
-        console.log(`> Erro ao converter ${urlInput}: ${e.message}`);
+        logDebug(`> Erro ao converter ${urlInput}: ${e.message}`);
         return { loja: "ERRO", status: "falha", linkFinal: null, motivo: e.message };
     }
 }
@@ -661,7 +668,7 @@ async function carregarDialogos(client) {
     try {
         dialogosCache = await client.getDialogs({ limit: 500 });
     } catch (e) {
-        console.log(`> Falha ao carregar a lista de conversas: ${e.message}`);
+        logDebug(`> Falha ao carregar a lista de conversas: ${e.message}`);
         dialogosCache = [];
     }
     return dialogosCache;
@@ -690,14 +697,14 @@ async function verificarGrupos(client) {
     const checar = (rotulo, ids) => {
         for (const id of ids) {
             const t = titulos.get(id);
-            console.log(t ? `   ✅ ${rotulo} ${id} → ${t}` : `   ❌ ${rotulo} ${id} → NÃO ENCONTRADO (ID errado ou a conta não é membro)`);
+            logDebug(t ? `   ✅ ${rotulo} ${id} → ${t}` : `   ❌ ${rotulo} ${id} → NÃO ENCONTRADO (ID errado ou a conta não é membro)`);
         }
     };
     checar("monitorado", gruposPermitidos);
     checar("destino   ", gruposRepost);
     for (const id of gruposRepost) {
         if (gruposPermitidos.includes(id)) {
-            console.log(`   ⚠ ${id} está em GRUPOS_MONITORADOS e em GRUPOS_REPOST ao mesmo tempo; o destino será ignorado como origem.`);
+            logDebug(`   ⚠ ${id} está em GRUPOS_MONITORADOS e em GRUPOS_REPOST ao mesmo tempo; o destino será ignorado como origem.`);
         }
     }
 }
@@ -733,7 +740,7 @@ async function repassarOferta(client, destinoId, conteudo, caminhoArquivo) {
         await enviarConteudo(client, peer, conteudo, caminhoArquivo, usarHtml);
     } catch (err) {
         if (!usarHtml) throw err;
-        console.log(`> Envio com links clicáveis falhou (${err.message}); tentando com texto plano.`);
+        logDebug(`> Envio com links clicáveis falhou (${err.message}); tentando com texto plano.`);
         await enviarConteudo(client, peer, conteudo, caminhoArquivo, false);
     }
 }
@@ -763,7 +770,7 @@ async function salvarOfertaNoSupabase({ chatId, textoProcessado, conversoes, cam
                 });
 
             if (uploadError) {
-                console.log(`> Erro ao subir imagem no Supabase: ${uploadError.message}`);
+                logDebug(`> Erro ao subir imagem no Supabase: ${uploadError.message}`);
             } else {
                 const { data: pubData } = supabase.storage
                     .from(SUPABASE_BUCKET)
@@ -790,12 +797,12 @@ async function salvarOfertaNoSupabase({ chatId, textoProcessado, conversoes, cam
             }]);
 
         if (dbError) {
-            console.log(`> Erro ao salvar oferta no Supabase: ${dbError.message}`);
+            logDebug(`> Erro ao salvar oferta no Supabase: ${dbError.message}`);
         } else {
-            console.log(`☁️ Oferta salva no Supabase (${SUPABASE_TABELA})!`);
+            logDebug(`Oferta salva no Supabase (${SUPABASE_TABELA})!`);
         }
     } catch (err) {
-        console.log(`> Falha inesperada na integração Supabase: ${err.message}`);
+        logDebug(`> Falha inesperada na integração Supabase: ${err.message}`);
     }
 }
 
@@ -809,10 +816,10 @@ async function processarMensagem(client, message) {
     const temFoto = Boolean(message.media && message.media.photo);
 
     const ignorar = (motivo) => {
-        if (DEBUG_EVENTOS) console.log(`🔇 [${chatId}] ignorada: ${motivo}`);
+        if (DEBUG_EVENTOS) logDebug(` [${chatId}] ignorada: ${motivo}`);
     };
     if (DEBUG_EVENTOS) {
-        console.log(`📨 [${chatId}] ${message.out ? "(enviada por você) " : ""}${temFoto ? "[foto] " : ""}"${textoMensagem.slice(0, 70).replace(/\n/g, " ")}"`);
+        logDebug(`[${chatId}] ${message.out ? "(enviada por você) " : ""}${temFoto ? "[foto] " : ""}"${textoMensagem.slice(0, 70).replace(/\n/g, " ")}"`);
     }
 
     // Mensagens enviadas pela própria conta em grupos monitorados SÃO processadas (útil para testar).
@@ -828,9 +835,7 @@ async function processarMensagem(client, message) {
         return ignorar("não parece oferta (precisa de texto com palavra como R$, oferta, cupom, frete, pix... ou de uma foto)");
     }
 
-    console.log(`\n========================================`);
-    console.log(`🎯 [OFERTA VÁLIDA CAPTURADA] - Grupo ID: ${chatId}`);
-    console.log(`========================================`);
+    
 
     // textoProcessado     → versão com os links explícitos (logs, dedup, fallback)
     // textoComMarcadores  → versão em que cada link convertido vira um marcador, trocado depois pelo apelido clicável
@@ -853,7 +858,7 @@ async function processarMensagem(client, message) {
             registrarDesconhecido({ linkOriginal, ...info }, { chatId });
 
             if (MODO_DESCONHECIDOS === "descartar_oferta") {
-                console.log(`⛔ Oferta descartada: link desconhecido (${info.dominio}) e LINKS_DESCONHECIDOS=descartar_oferta`);
+                logDebug(`⛔ Oferta descartada: link desconhecido (${info.dominio}) e LINKS_DESCONHECIDOS=descartar_oferta`);
                 return;
             }
             if (MODO_DESCONHECIDOS === "remover") {
@@ -871,7 +876,7 @@ async function processarMensagem(client, message) {
 
         // --- Loja conhecida, mas sem conversão possível ---
         if (info.status !== "ok" || !info.linkFinal) {
-            console.log(`⛔ Oferta descartada: não consegui converter ${linkOriginal} (${info.loja} / ${info.status})`);
+            logDebug(`Oferta descartada: não consegui converter ${linkOriginal} (${info.loja} / ${info.status})`);
             return;
         }
 
@@ -882,8 +887,8 @@ async function processarMensagem(client, message) {
             textoComMarcadores = textoComMarcadores.split(linkOriginal).join(marcador);
         } else {
             // Link que estava "escondido" na mensagem original (botão ou texto com hiperlink)
-            textoProcessado += `\n\n🔗 Compre aqui: ${info.linkFinal}`;
-            textoComMarcadores += LINK_APELIDO ? `\n\n🛒 ${marcador}` : `\n\n🔗 Compre aqui: ${marcador}`;
+            textoProcessado += `\n\n Compre aqui: ${info.linkFinal}`;
+            textoComMarcadores += LINK_APELIDO ? `\n\n ${marcador}` : `\n\n Compre aqui: ${marcador}`;
         }
     }
 
@@ -905,20 +910,20 @@ async function processarMensagem(client, message) {
         conteudo = { texto: textoProcessado, parseMode: undefined, tamanhoVisivel: textoProcessado.length, textoPlano: textoProcessado };
     }
 
-    console.log(`Descrição Atualizada:\n${textoProcessado}`);
+    logDebug(`Descrição Atualizada:\n${textoProcessado}`);
     for (const c of conversoes) {
-        console.log(`----------------------------------------`);
-        console.log(` Status:            ${ICONE_STATUS[c.status] || ""} ${c.status}`);
-        console.log(` Loja Identificada: ${c.loja}${c.dominio ? ` (${c.dominio})` : ""}`);
-        console.log(` Link Original:     ${c.linkOriginal}`);
-        console.log(` Link Final:        ${c.linkFinal}`);
+        logDebug(`----------------------------------------`);
+        logDebug(` Status:            ${ICONE_STATUS[c.status] || ""} ${c.status}`);
+        logDebug(` Loja Identificada: ${c.loja}${c.dominio ? ` (${c.dominio})` : ""}`);
+        logDebug(` Link Original:     ${c.linkOriginal}`);
+        logDebug(` Link Final:        ${c.linkFinal}`);
     }
 
     // Anti-duplicação: a mesma oferta vinda de outro grupo não é repostada nem duplicada no banco
     const chaves = chavesDaOferta(conversoes, textoProcessado);
     if (!reservarOferta(chaves)) {
-        console.log(`♻️ Oferta duplicada (já enviada nas últimas ${DEDUP_HORAS}h). Ignorada.`);
-        console.log(`========================================\n`);
+        logDebug(`Oferta duplicada (já enviada nas últimas ${DEDUP_HORAS}h). Ignorada.`);
+        logDebug(`========================================\n`);
         return;
     }
 
@@ -927,9 +932,9 @@ async function processarMensagem(client, message) {
         try {
             caminhoArquivo = path.join(downloadDir, `oferta_${message.id}_${Date.now()}.jpg`);
             await client.downloadMedia(message, { outputFile: caminhoArquivo });
-            console.log(`🖼️ Imagem guardada em: ${caminhoArquivo}`);
+            logDebug(`Imagem guardada em: ${caminhoArquivo}`);
         } catch (err) {
-            console.log("> Erro ao descarregar a imagem:", err.message);
+            logDebug("> Erro ao descarregar a imagem:", err.message);
             caminhoArquivo = "";
         }
     }
@@ -944,9 +949,9 @@ async function processarMensagem(client, message) {
             try {
                 await repassarOferta(client, destinoId, conteudo, caminhoArquivo);
                 enviados++;
-                console.log(`📤 Oferta repostada no grupo ${destinoId}`);
+                logDebug(`Oferta repostada no grupo ${destinoId}`);
             } catch (err) {
-                console.log(`> Erro ao repassar para ${destinoId}: ${err.message}`);
+                logDebug(`> Erro ao repassar para ${destinoId}: ${err.message}`);
             }
             if (i < destinos.length - 1) await pausa(ATRASO_ENVIO_MS);
         }
@@ -969,12 +974,12 @@ async function processarMensagem(client, message) {
         try { fs.unlinkSync(caminhoArquivo); } catch { }
     }
 
-    console.log(`========================================\n`);
+    logDebug(`========================================\n`);
 
 }
 
 async function iniciarProjeto() {
-    console.log("A inicializar o cliente do Telegram...");
+    logDebug("A inicializar o cliente do Telegram...");
 
     const servidorHttp = http.createServer((req, res) => {
         if (req.url === "/health") {
@@ -987,7 +992,7 @@ async function iniciarProjeto() {
     });
 
     await new Promise((resolve) => servidorHttp.listen(PORTA, resolve));
-    console.log(`🌐 Servidor HTTP ouvindo na porta ${PORTA}`);
+    logDebug(`Servidor HTTP ouvindo na porta ${PORTA}`);
 
     const client = new TelegramClient(stringSession, api_id, api_hash, {
         connectionRetries: 15,
@@ -1037,16 +1042,16 @@ async function iniciarProjeto() {
 const idxTeste = process.argv.indexOf("--testar");
 if (idxTeste > -1) {
     (async () => {
-        console.log(`Node ${process.version} | fetch disponível: ${typeof fetch === "function"}`);
-        console.log(`Links desconhecidos: modo "${MODO_DESCONHECIDOS}" | KaBuM: formato "${KABUM_FORMATO}"`);
+        logDebug(`Node ${process.version} | fetch disponível: ${typeof fetch === "function"}`);
+        logDebug(`Links desconhecidos: modo "${MODO_DESCONHECIDOS}" | KaBuM: formato "${KABUM_FORMATO}"`);
         for (const link of process.argv.slice(idxTeste + 1)) {
-            console.log(`\n🔗 ${link}`);
+            logDebug(`\n ${link}`);
             const r = await converterParaLinkAfiliado(link);
-            console.log(`   ${ICONE_STATUS[r.status] || ""} status: ${r.status}`);
-            console.log(`   🛒 ${r.loja}${r.dominio ? ` (${r.dominio})` : ""}`);
-            console.log(`   💎 ${r.linkFinal}`);
+            logDebug(`   ${ICONE_STATUS[r.status] || ""} status: ${r.status}`);
+            logDebug(`   ${r.loja}${r.dominio ? ` (${r.dominio})` : ""}`);
+            logDebug(`   ${r.linkFinal}`);
             if (r.status === "desconhecido" && r.urlExpandida && r.urlExpandida !== link) {
-                console.log(`   ↳ expandido para: ${r.urlExpandida}`);
+                logDebug(`   ↳ expandido para: ${r.urlExpandida}`);
             }
         }
     })();
