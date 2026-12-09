@@ -766,6 +766,9 @@ async function salvarOfertaNoSupabase({ chatId, textoProcessado, conversoes, cam
                 .from(SUPABASE_BUCKET)
                 .upload(nomeArquivo, buffer, {
                     contentType: "image/jpeg",
+                    // Nome do arquivo é único (timestamp), então a imagem nunca muda:
+                    // cache de 1 ano evita que o navegador baixe de novo a cada visita
+                    cacheControl: "31536000",
                     upsert: false
                 });
 
